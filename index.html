@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מחשבון BMI ו-BMR</title>
+<style>
+  body { font-family: system-ui, Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 16px; }
+  .card { max-width: 380px; margin: 40px auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  h1 { font-size: 1.4rem; margin-top: 0; }
+  label { display: block; margin: 12px 0 4px; }
+  input, select, button { width: 100%; padding: 8px; font-size: 1rem; box-sizing: border-box; }
+  button { margin-top: 16px; background: #2563eb; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+  #result { margin-top: 16px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>מחשבון BMI ו-BMR</h1>
+  <label>מין</label>
+  <select id="sex"><option value="m">גבר</option><option value="f">אישה</option></select>
+  <label>גיל</label><input id="age" type="number" value="30">
+  <label>גובה (ס"מ)</label><input id="height" type="number" value="175">
+  <label>משקל (ק"ג)</label><input id="weight" type="number" value="70">
+  <button onclick="calc()">חשב</button>
+  <div id="result"></div>
+</div>
+<script>
+function calc() {
+  const sex = document.getElementById('sex').value;
+  const age = +document.getElementById('age').value;
+  const h = +document.getElementById('height').value;
+  const w = +document.getElementById('weight').value;
+  if (!age || !h || !w) { document.getElementById('result').textContent = 'נא למלא את כל השדות'; return; }
+
+  const bmi = w / ((h / 100) ** 2);
+  const status = bmi < 18.5 ? 'תת-משקל' : bmi < 25 ? 'תקין' : bmi < 30 ? 'עודף משקל' : 'השמנה';
+  // נוסחת Mifflin-St Jeor
+  const bmr = 10 * w + 6.25 * h - 5 * age + (sex === 'm' ? 5 : -161);
+
+  document.getElementById('result').innerHTML =
+    `<b>BMI:</b> ${bmi.toFixed(1)} (${status})<br>` +
+    `<b>BMR:</b> ${Math.round(bmr)} קלוריות ביום`;
+}
+</script>
+</body>
+</html>
