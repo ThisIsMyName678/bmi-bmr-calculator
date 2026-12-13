@@ -4,44 +4,149 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מחשבון BMI ו-BMR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  body { font-family: system-ui, Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 16px; }
-  .card { max-width: 380px; margin: 40px auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
-  h1 { font-size: 1.4rem; margin-top: 0; }
-  label { display: block; margin: 12px 0 4px; }
-  input, select, button { width: 100%; padding: 8px; font-size: 1rem; box-sizing: border-box; }
-  button { margin-top: 16px; background: #2563eb; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
-  #result { margin-top: 16px; line-height: 1.7; }
+  :root {
+    --bg1: #e0f2fe; --bg2: #ede9fe;
+    --card: #ffffff; --text: #1e293b; --muted: #64748b;
+    --border: #e2e8f0; --accent: #6366f1; --accent2: #8b5cf6;
+    --under: #38bdf8; --ok: #22c55e; --over: #f59e0b; --obese: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 24px 16px;
+    font-family: 'Rubik', system-ui, sans-serif; color: var(--text);
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card {
+    width: 100%; max-width: 440px; background: var(--card);
+    border-radius: 24px; padding: 32px 28px;
+    box-shadow: 0 20px 50px rgba(99, 102, 241, .15);
+  }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  .sub { margin: 0 0 24px; color: var(--muted); font-size: .95rem; }
+
+  .sex { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #f1f5f9; padding: 4px; border-radius: 14px; margin-bottom: 20px; }
+  .sex input { display: none; }
+  .sex label { text-align: center; padding: 10px; border-radius: 10px; cursor: pointer; font-weight: 500; color: var(--muted); transition: .2s; }
+  .sex input:checked + label { background: #fff; color: var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .field label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 12px; font: inherit; font-size: 1.05rem; text-align: center;
+    border: 2px solid var(--border); border-radius: 12px; outline: none; transition: border-color .2s;
+  }
+  .field input:focus { border-color: var(--accent); }
+
+  button {
+    width: 100%; margin-top: 24px; padding: 14px; border: 0; border-radius: 14px;
+    font: inherit; font-size: 1.1rem; font-weight: 700; color: #fff; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    transition: transform .15s, box-shadow .15s;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(99,102,241,.35); }
+  button:active { transform: translateY(0); }
+
+  .error { color: var(--obese); text-align: center; margin-top: 16px; }
+  .results { display: none; margin-top: 24px; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .results.show { display: grid; animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .stat { background: #f8fafc; border-radius: 16px; padding: 16px; text-align: center; }
+  .stat .label { font-size: .85rem; color: var(--muted); }
+  .stat .value { font-size: 2rem; font-weight: 700; margin: 4px 0; }
+  .stat .unit { font-size: .85rem; color: var(--muted); }
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: .85rem; font-weight: 500; color: #fff; }
+
+  .scale { grid-column: 1 / -1; }
+  .bar { position: relative; height: 10px; border-radius: 999px; margin: 8px 0 6px;
+    background: linear-gradient(to left, var(--under) 0 14%, var(--ok) 14% 40%, var(--over) 40% 60%, var(--obese) 60% 100%); }
+  .marker { position: absolute; top: -5px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+    border: 3px solid var(--text); transform: translateX(50%); transition: right .5s ease; }
+  .ticks { position: relative; height: 16px; font-size: .75rem; color: var(--muted); }
+  .ticks span { position: absolute; transform: translateX(50%); }
+  .ticks span:first-child { transform: none; }
+  .ticks span:last-child { transform: translateX(0); right: auto !important; left: 0; }
+
+  @media (max-width: 400px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<div class="card">
+<main class="card">
   <h1>מחשבון BMI ו-BMR</h1>
-  <label>מין</label>
-  <select id="sex"><option value="m">גבר</option><option value="f">אישה</option></select>
-  <label>גיל</label><input id="age" type="number" value="30">
-  <label>גובה (ס"מ)</label><input id="height" type="number" value="175">
-  <label>משקל (ק"ג)</label><input id="weight" type="number" value="70">
+  <p class="sub">מדד מסת גוף וקצב חילוף חומרים בסיסי</p>
+
+  <div class="sex">
+    <input type="radio" name="sex" id="m" value="m" checked><label for="m">גבר</label>
+    <input type="radio" name="sex" id="f" value="f"><label for="f">אישה</label>
+  </div>
+
+  <div class="grid">
+    <div class="field"><label for="age">גיל</label><input id="age" type="number" value="30" min="1"></div>
+    <div class="field"><label for="height">גובה (ס"מ)</label><input id="height" type="number" value="175" min="1"></div>
+    <div class="field"><label for="weight">משקל (ק"ג)</label><input id="weight" type="number" value="70" min="1"></div>
+  </div>
+
   <button onclick="calc()">חשב</button>
-  <div id="result"></div>
-</div>
+  <div class="error" id="error"></div>
+
+  <section class="results" id="results">
+    <div class="stat">
+      <div class="label">BMI</div>
+      <div class="value" id="bmi">–</div>
+      <span class="badge" id="badge"></span>
+    </div>
+    <div class="stat">
+      <div class="label">BMR</div>
+      <div class="value" id="bmr">–</div>
+      <div class="unit">קלוריות ביום</div>
+    </div>
+    <div class="stat scale">
+      <div class="bar"><div class="marker" id="marker"></div></div>
+      <div class="ticks"><span style="right:0">15</span><span style="right:14%">18.5</span><span style="right:40%">25</span><span style="right:60%">30</span><span>40</span></div>
+    </div>
+  </section>
+</main>
+
 <script>
+const $ = id => document.getElementById(id);
+
 function calc() {
-  const sex = document.getElementById('sex').value;
-  const age = +document.getElementById('age').value;
-  const h = +document.getElementById('height').value;
-  const w = +document.getElementById('weight').value;
-  if (!age || !h || !w) { document.getElementById('result').textContent = 'נא למלא את כל השדות'; return; }
+  const sex = document.querySelector('input[name="sex"]:checked').value;
+  const age = +$('age').value, h = +$('height').value, w = +$('weight').value;
+
+  if (!age || !h || !w) {
+    $('error').textContent = 'נא למלא את כל השדות';
+    $('results').classList.remove('show');
+    return;
+  }
+  $('error').textContent = '';
 
   const bmi = w / ((h / 100) ** 2);
-  const status = bmi < 18.5 ? 'תת-משקל' : bmi < 25 ? 'תקין' : bmi < 30 ? 'עודף משקל' : 'השמנה';
   // נוסחת Mifflin-St Jeor
   const bmr = 10 * w + 6.25 * h - 5 * age + (sex === 'm' ? 5 : -161);
 
-  document.getElementById('result').innerHTML =
-    `<b>BMI:</b> ${bmi.toFixed(1)} (${status})<br>` +
-    `<b>BMR:</b> ${Math.round(bmr)} קלוריות ביום`;
+  const [text, color] =
+    bmi < 18.5 ? ['תת-משקל', 'var(--under)'] :
+    bmi < 25   ? ['תקין', 'var(--ok)'] :
+    bmi < 30   ? ['עודף משקל', 'var(--over)'] :
+                 ['השמנה', 'var(--obese)'];
+
+  $('bmi').textContent = bmi.toFixed(1);
+  $('bmr').textContent = Math.round(bmr).toLocaleString('he-IL');
+  $('badge').textContent = text;
+  $('badge').style.background = color;
+
+  // מיקום על הסקאלה (15 עד 40)
+  const pct = Math.min(Math.max((bmi - 15) / 25, 0), 1) * 100;
+  $('marker').style.right = pct + '%';
+
+  $('results').classList.add('show');
 }
+calc();
 </script>
 </body>
 </html>
